@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="lv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nodarbību kalendārs</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="studio">[STUDIJAS NOSAUKUMS]</div>
+    <h1>Nodarbību kalendārs</h1>
+  </header>
+  <main>
+    <div id="status-banner" class="banner" role="status" aria-live="polite" hidden></div>
+    <ul id="legend" class="legend" aria-label="Grupas"></ul>
+    <p id="empty" class="empty" hidden></p>
+    <div id="desktop"></div>
+    <div id="mobile"></div>
+  </main>
+  <dialog id="booking" aria-label="Pieteikšanās nodarbībai"></dialog>
+  <footer class="site-footer">
+    [UZŅĒMUMA NOSAUKUMS] · Reģ. Nr. [...] · [e-pasts] · [tālrunis] · <a href="/noteikumi">Noteikumi</a>
+  </footer>
+</body>
+</html>
