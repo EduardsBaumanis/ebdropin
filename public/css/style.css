@@ -86,3 +86,10 @@ input[type=text], input[type=email], input[type=tel], select {
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 .site-footer { margin-top: 40px; padding-top: 16px; padding-bottom: 24px; border-top: 1px solid #ddd; font-size: 14px; color: #555; }
+
+/* Terms page */
+.prose { max-width: 720px; }
+.prose h2 { margin: 28px 0 8px; font-size: 20px; }
+.prose ul { padding-left: 20px; }
+.placeholder { background: #fff6d6; padding: 0 2px; }
+#cancel-root .actions { justify-content: flex-start; }
