@@ -1,5 +1,5 @@
 import { CONFIG } from '../src/config.js';
-import { createFakeSheets, createFakeKlix } from '../src/dev/fakes.js';
+import { createFakeSheets, createFakeKlix, createFakeEmail } from '../src/dev/fakes.js';
 import { createInProcessLock } from '../src/lock.js';
 import { createRepo, WORKSHOP_HEADERS, GROUP_HEADERS, BOOKING_HEADERS } from '../src/sheets/repo.js';
 
@@ -40,6 +40,7 @@ export function makeTestDeps({ now, workshops = [], groups = DEFAULT_GROUPS, boo
     verifyTurnstile: async () => true,
     now: () => now,
     klix: createFakeKlix(),
+    email: createFakeEmail(),
     ...overrides,
   };
   if (!overrides.lock) deps.lock = createInProcessLock(() => deps);

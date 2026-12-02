@@ -59,3 +59,14 @@ export function createFakeKlix() {
   };
   return fake;
 }
+
+export function createFakeEmail() {
+  const fake = {
+    sent: [], failNext: false,
+    async send(msg) {
+      if (fake.failNext) { fake.failNext = false; throw new Error('fake_email_failure'); }
+      fake.sent.push(msg);
+    },
+  };
+  return fake;
+}
