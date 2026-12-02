@@ -7,7 +7,7 @@ export const BOOKING_HEADERS = ['booking_id', 'workshop_id', 'workshop_label', '
   'phone', 'amount_eur', 'status', 'hold_expires_at', 'klix_purchase_id', 'cancel_token_hash', 'created_at',
   'paid_at', 'cancelled_at', 'consent_at', 'note'];
 
-const BOOKING_FIELDS = ['bookingId', 'workshopId', 'workshopLabel', 'firstName', 'seats', 'email', 'phone',
+export const BOOKING_FIELDS = ['bookingId', 'workshopId', 'workshopLabel', 'firstName', 'seats', 'email', 'phone',
   'amountEur', 'status', 'holdExpiresAt', 'klixPurchaseId', 'cancelTokenHash', 'createdAt', 'paidAt',
   'cancelledAt', 'consentAt', 'note'];
 

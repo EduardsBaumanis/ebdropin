@@ -27,7 +27,7 @@ function makeDevDeps(env) {
     verifyTurnstile: async () => true,
     now: () => new Date(),
     config: CONFIG,
-    siteUrl: env.SITE_URL || 'http://localhost:8787',
+    siteUrl: env.SITE_URL,
     business: businessFrom(env),
     turnstileSiteKey: '1x00000000000000000000AA', // Cloudflare's always-pass test key
     cache: null,
@@ -42,8 +42,13 @@ const businessFrom = (env) => ({
   email: env.BUSINESS_EMAIL, phone: env.BUSINESS_PHONE, vat: env.BUSINESS_VAT,
 });
 
-export function makeDeps(env, ctx) {
-  if (env.USE_FAKES === 'true') return (devDeps ??= makeDevDeps(env));
+export function makeDeps(env, ctx, request) {
+  if (env.USE_FAKES === 'true') {
+    devDeps ??= makeDevDeps(env);
+    // Dev mode: links (checkout, cancel) must point at whatever origin the browser is using.
+    if (request) devDeps.siteUrl = new URL(request.url).origin;
+    return devDeps;
+  }
   const sheets = createSheetsClient({
     spreadsheetId: env.SPREADSHEET_ID,
     getToken: () => getAccessToken({ serviceAccount: JSON.parse(env.GOOGLE_SERVICE_ACCOUNT_JSON), fetch }),

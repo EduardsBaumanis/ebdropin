@@ -1,7 +1,7 @@
 import { CONFIG } from '../src/config.js';
 import { createFakeSheets, createFakeKlix, createFakeEmail } from '../src/dev/fakes.js';
 import { createInProcessLock } from '../src/lock.js';
-import { createRepo, WORKSHOP_HEADERS, GROUP_HEADERS, BOOKING_HEADERS } from '../src/sheets/repo.js';
+import { createRepo, WORKSHOP_HEADERS, GROUP_HEADERS, BOOKING_HEADERS, BOOKING_FIELDS } from '../src/sheets/repo.js';
 
 export const TEST_BUSINESS = {
   name: 'Keramikas Studija SIA', regNo: '40000000000', address: 'Rīga, Testa iela 1',
@@ -13,10 +13,6 @@ export const DEFAULT_GROUPS = [
   { name: 'Jaunieši', ages: '13–16', color: '#3D8FE8' },
   { name: 'Vakara grupa', ages: '17+', color: '#7A4FD1' },
 ];
-
-const BOOKING_FIELDS = ['bookingId', 'workshopId', 'workshopLabel', 'firstName', 'seats', 'email', 'phone',
-  'amountEur', 'status', 'holdExpiresAt', 'klixPurchaseId', 'cancelTokenHash', 'createdAt', 'paidAt',
-  'cancelledAt', 'consentAt', 'note'];
 
 const workshopRow = (w) => [w.id, w.date, w.start, w.end, w.group, w.priceEur, w.hidden ? 'TRUE' : ''];
 const groupRow = (g) => [g.name, g.ages, g.color];

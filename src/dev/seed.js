@@ -1,5 +1,5 @@
 import { rigaDateOf, addDays } from '../time.js';
-import { WORKSHOP_HEADERS, GROUP_HEADERS, BOOKING_HEADERS } from '../sheets/repo.js';
+import { WORKSHOP_HEADERS, GROUP_HEADERS, BOOKING_HEADERS, BOOKING_FIELDS } from '../sheets/repo.js';
 
 const GROUPS = [
   ['Bērni', '8–12', '#E8A33D'],
@@ -22,10 +22,6 @@ const SLOTS = [
   [24, '16:00', '17:30', 'Jaunieši', 28],
   [27, '11:00', '12:30', 'Bērni', 25, true],
 ];
-
-const BOOKING_FIELDS = ['bookingId', 'workshopId', 'workshopLabel', 'firstName', 'seats', 'email', 'phone',
-  'amountEur', 'status', 'holdExpiresAt', 'klixPurchaseId', 'cancelTokenHash', 'createdAt', 'paidAt',
-  'cancelledAt', 'consentAt', 'note'];
 
 export function seedDevData(now) {
   const today = rigaDateOf(now);
