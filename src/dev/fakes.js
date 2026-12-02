@@ -40,3 +40,22 @@ export function createFakeSheets(initial, { delayMs = 0 } = {}) {
     },
   };
 }
+
+export function createFakeKlix() {
+  const fake = {
+    purchases: [], refunds: [], failNextCreate: false, failNextRefund: false, signatureValid: true,
+    async createPurchase(input) {
+      if (fake.failNextCreate) { fake.failNextCreate = false; throw new Error('fake_create_failure'); }
+      const id = 'p-' + input.bookingId;
+      fake.purchases.push({ ...input, id });
+      return { id, checkoutUrl: `${input.siteUrl}/api/dev/pay?booking=${input.bookingId}` };
+    },
+    async refund(purchaseId) {
+      if (fake.failNextRefund) { fake.failNextRefund = false; return { ok: false, error: 'fake_refund_failure' }; }
+      fake.refunds.push(purchaseId);
+      return { ok: true };
+    },
+    async verify() { return fake.signatureValid; },
+  };
+  return fake;
+}

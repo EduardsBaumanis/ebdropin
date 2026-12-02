@@ -1,5 +1,5 @@
 import { CONFIG } from '../src/config.js';
-import { createFakeSheets } from '../src/dev/fakes.js';
+import { createFakeSheets, createFakeKlix } from '../src/dev/fakes.js';
 import { createRepo, WORKSHOP_HEADERS, GROUP_HEADERS, BOOKING_HEADERS } from '../src/sheets/repo.js';
 
 export const TEST_BUSINESS = {
@@ -38,6 +38,7 @@ export function makeTestDeps({ now, workshops = [], groups = DEFAULT_GROUPS, boo
     cache: null,
     verifyTurnstile: async () => true,
     now: () => now,
+    klix: createFakeKlix(),
     ...overrides,
   };
 }
