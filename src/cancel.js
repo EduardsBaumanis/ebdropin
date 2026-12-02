@@ -1,6 +1,7 @@
 import { isRefundEligible, refundDeadline } from './seats.js';
 import { sha256Hex } from './ids.js';
 import { cancellationConfirmation } from './email/templates.js';
+import { keepStronger, sendMail, attemptRefund } from './money.js';
 
 const ALREADY = ['cancelled', 'refund_pending', 'refunded'];
 const isBlank = (s) => typeof s !== 'string' || s.trim() === '';
@@ -29,20 +30,9 @@ export async function getCancelInfo(deps, token) {
   };
 }
 
-async function sendCancelMail(deps, booking, workshop, refunded) {
-  try {
-    await deps.email.send({ to: booking.email, ...cancellationConfirmation({
-      booking, workshop, refunded, business: deps.business, siteUrl: deps.siteUrl }) });
-    return true;
-  } catch (err) {
-    console.error('Email send failed', err);
-    return false;
-  }
-}
-
 // Runs under the per-workshop lock (see lock.js); re-reads the booking so concurrent cancels see each other.
 export async function cancelBooking(deps, tokenHash) {
-  const { repo, klix } = deps;
+  const { repo } = deps;
   const booking = await findByHash(repo, tokenHash);
   if (!booking) return { result: 'not_found' };
   if (ALREADY.includes(booking.status)) return { result: 'already_cancelled' };
@@ -58,22 +48,16 @@ export async function cancelBooking(deps, tokenHash) {
     // Pessimistic first: the row is truthful even if the refund call crashes mid-flight.
     note = 'refund_failed';
     await repo.updateBooking(booking.bookingId, { status: 'refund_pending', cancelledAt: now.toISOString(), note });
-    if (booking.klixPurchaseId) {
-      try {
-        if ((await klix.refund(booking.klixPurchaseId, booking.firstName)).ok === true) {
-          note = '';
-          await repo.updateBooking(booking.bookingId, { note });
-        }
-      } catch (err) {
-        console.error('Klix refund failed', err);
-      }
+    if (await attemptRefund(deps, booking)) {
+      note = '';
+      await repo.updateBooking(booking.bookingId, { note });
     }
   } else {
     await repo.updateBooking(booking.bookingId, { status: 'cancelled', cancelledAt: now.toISOString() });
   }
 
-  if (!(await sendCancelMail(deps, booking, workshop, refunded)) && note !== 'refund_failed') {
-    await repo.updateBooking(booking.bookingId, { note: 'email_error' });
-  }
+  const sent = await sendMail(deps, booking, cancellationConfirmation({
+    booking, workshop, refunded, business: deps.business, siteUrl: deps.siteUrl }));
+  if (!sent) await repo.updateBooking(booking.bookingId, { note: keepStronger(note, 'email_error') });
   return { result: refunded ? 'refund_pending' : 'cancelled' };
 }

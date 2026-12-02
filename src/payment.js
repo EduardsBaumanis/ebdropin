@@ -2,25 +2,11 @@ import { CONFIG } from './config.js';
 import { seatsTaken, refundDeadline } from './seats.js';
 import { newCancelToken, sha256Hex } from './ids.js';
 import { bookingConfirmation, latePaymentRefund } from './email/templates.js';
-
-// Most important note first; a less important note never overwrites a more important one.
-const NOTE_PRIORITY = ['refund_failed', 'late_payment_no_seats', 'email_error'];
-const keepStronger = (current, next) =>
-  NOTE_PRIORITY.indexOf(current) !== -1 && NOTE_PRIORITY.indexOf(current) < NOTE_PRIORITY.indexOf(next) ? current : next;
-
-async function sendMail(deps, booking, message) {
-  try {
-    await deps.email.send({ to: booking.email, ...message });
-    return true;
-  } catch (err) {
-    console.error('Email send failed', err);
-    return false;
-  }
-}
+import { keepStronger, sendMail, attemptRefund } from './money.js';
 
 // Runs under the per-workshop lock (see lock.js).
 export async function confirmPayment(deps, { bookingId, purchaseId }) {
-  const { repo, klix, config = CONFIG } = deps;
+  const { repo, config = CONFIG } = deps;
   const now = deps.now();
 
   const booking = await repo.findBooking((b) => b.bookingId === bookingId);
@@ -55,13 +41,9 @@ export async function confirmPayment(deps, { bookingId, purchaseId }) {
   // so any outcome (including a crash mid-call) leaves a truthful, recoverable row.
   await repo.updateBooking(bookingId, { ...idPatch, status: 'refund_pending', note: 'refund_failed' });
   let note = 'refund_failed';
-  try {
-    if ((await klix.refund(purchaseId, booking.firstName)).ok === true) {
-      note = 'late_payment_no_seats';
-      await repo.updateBooking(bookingId, { note });
-    }
-  } catch (err) {
-    console.error('Klix refund failed', err);
+  if (await attemptRefund(deps, { ...booking, klixPurchaseId: purchaseId })) {
+    note = 'late_payment_no_seats';
+    await repo.updateBooking(bookingId, { note });
   }
   const sent = workshop && await sendMail(deps, booking, latePaymentRefund({
     booking, workshop, business: deps.business, siteUrl: deps.siteUrl,
@@ -82,7 +64,8 @@ export async function applyRefundEvent(deps, { type, purchaseId }) {
   const booking = await deps.repo.findBooking((b) => b.klixPurchaseId === purchaseId);
   if (!booking) return;
   if (type === 'payment.refunded' && booking.status === 'refund_pending') {
-    await deps.repo.updateBooking(booking.bookingId, { status: 'refunded' });
+    await deps.repo.updateBooking(booking.bookingId, {
+      status: 'refunded', ...(booking.note === 'refund_failed' ? { note: '' } : {}) });
   } else if (type === 'purchase.refund_failure') {
     await deps.repo.updateBooking(booking.bookingId, { note: 'refund_failed' });
   }

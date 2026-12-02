@@ -130,3 +130,15 @@ test('refund event for an unknown purchase warns and no-ops', async () => {
   expect(warn).toHaveBeenCalled();
   expect((await find(deps, 'K1')).status).toBe('held');
 });
+
+test('payment.refunded clears a refund_failed note when moving to refunded', async () => {
+  const deps = mk([k1({ status: 'refund_pending', note: 'refund_failed' })]);
+  await deps.lock('w1').refundEvent({ type: 'payment.refunded', purchaseId: 'p-K1' });
+  expect(await find(deps, 'K1')).toMatchObject({ status: 'refunded', note: '' });
+});
+
+test('payment.refunded leaves other notes alone', async () => {
+  const deps = mk([k1({ status: 'refund_pending', note: 'late_payment_no_seats' })]);
+  await deps.lock('w1').refundEvent({ type: 'payment.refunded', purchaseId: 'p-K1' });
+  expect(await find(deps, 'K1')).toMatchObject({ status: 'refunded', note: 'late_payment_no_seats' });
+});
