@@ -1,4 +1,5 @@
 import { buildCalendar } from './calendar.js';
+import { validateBookingInput } from './validate.js';
 
 export function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -26,19 +27,66 @@ async function getCalendar(request, deps) {
   return res;
 }
 
-// Add routes here: [method, path, handler(request, deps, params)].
+async function postBooking(request, deps) {
+  let body;
+  try { body = await request.json(); } catch { return json(400, { errors: { body: 'invalid' } }); }
+  const v = validateBookingInput(body);
+  if (!v.ok) return json(400, { errors: v.errors });
+  const ip = request.headers.get('CF-Connecting-IP') ?? '';
+  if (!(await deps.verifyTurnstile(v.value.turnstileToken, ip))) return json(403, { error: 'turnstile' });
+  const r = await deps.lock(v.value.workshopId).reserve(v.value);
+  if (r.ok) return json(201, { bookingId: r.bookingId, checkoutUrl: r.checkoutUrl });
+  if (r.reason === 'not_found') return json(404, { error: 'not_found' });
+  if (r.reason === 'payment_unavailable') return json(502, { error: 'payment_unavailable' });
+  const out = { error: r.reason };
+  if (r.seatsLeft !== undefined) out.seatsLeft = r.seatsLeft;
+  return json(409, out);
+}
+
+async function getBookingStatus(request, deps, { id }) {
+  const booking = await deps.repo.findBooking((b) => b.bookingId === id);
+  if (!booking) return json(404, { error: 'not_found' });
+  const w = await deps.repo.getWorkshop(booking.workshopId);
+  if (!w) return json(404, { error: 'not_found' });
+  return json(200, { status: booking.status, workshop: { group: w.group, date: w.date, start: w.start, end: w.end } });
+}
+
+// Add routes here: [method, path pattern (":name" segments become params), handler(request, deps, params)].
 const routes = [
   ['GET', '/api/calendar', getCalendar],
+  ['POST', '/api/bookings', postBooking],
+  ['GET', '/api/bookings/:id/status', getBookingStatus],
 ];
+
+function matchPath(pattern, pathname) {
+  const p = pattern.split('/');
+  const a = pathname.split('/');
+  if (p.length !== a.length) return null;
+  const params = {};
+  for (let i = 0; i < p.length; i++) {
+    if (p[i].startsWith(':')) {
+      if (!a[i]) return null;
+      params[p[i].slice(1)] = decodeURIComponent(a[i]);
+    } else if (p[i] !== a[i]) return null;
+  }
+  return params;
+}
 
 export function createApp(deps) {
   return {
     async fetch(request) {
-      const { pathname } = new URL(request.url);
-      for (const [method, path, handler] of routes) {
-        if (request.method === method && pathname === path) return handler(request, deps);
+      try {
+        const { pathname } = new URL(request.url);
+        for (const [method, path, handler] of routes) {
+          if (request.method !== method) continue;
+          const params = matchPath(path, pathname);
+          if (params) return await handler(request, deps, params);
+        }
+        return json(404, { error: 'not_found' });
+      } catch (err) {
+        console.error('Unhandled error', err);
+        return json(500, { error: 'server_error' });
       }
-      return json(404, { error: 'not_found' });
     },
   };
 }

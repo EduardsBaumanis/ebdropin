@@ -1,5 +1,6 @@
 import { CONFIG } from '../src/config.js';
 import { createFakeSheets, createFakeKlix } from '../src/dev/fakes.js';
+import { createInProcessLock } from '../src/lock.js';
 import { createRepo, WORKSHOP_HEADERS, GROUP_HEADERS, BOOKING_HEADERS } from '../src/sheets/repo.js';
 
 export const TEST_BUSINESS = {
@@ -28,7 +29,7 @@ export function makeTestDeps({ now, workshops = [], groups = DEFAULT_GROUPS, boo
     Groups: [GROUP_HEADERS, ...groups.map(groupRow)],
     Bookings: [BOOKING_HEADERS, ...bookings.map(bookingRow)],
   }, { delayMs });
-  return {
+  const deps = {
     sheets,
     repo: createRepo(sheets),
     config: CONFIG,
@@ -41,4 +42,6 @@ export function makeTestDeps({ now, workshops = [], groups = DEFAULT_GROUPS, boo
     klix: createFakeKlix(),
     ...overrides,
   };
+  if (!overrides.lock) deps.lock = createInProcessLock(() => deps);
+  return deps;
 }
