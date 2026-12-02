@@ -50,7 +50,9 @@ try { data = JSON.parse(text); } catch { fail(`Unexpected (non-JSON) response fr
 if (!data.public_key) fail(`Webhook created but no public_key in the response:\n${text}`);
 
 console.log(`Webhook registered (callback: ${body.callback}).\n`);
-console.log('Public key:\n');
-console.log(data.public_key);
-console.log('\nNow store it as a secret. Run this and paste the key above (including the BEGIN/END lines) when asked:\n');
+// One line, so it can be pasted at the interactive prompt of `wrangler secret put`.
+const oneLine = data.public_key.trim().split(/\s*\r?\n\s*/).join(' ');
+console.log('Public key (single line, copy all of it):\n');
+console.log(oneLine);
+console.log('\nNow store it as a secret. Run this and paste the single line above when asked:\n');
 console.log('  npx wrangler secret put KLIX_WEBHOOK_PUBLIC_KEY');

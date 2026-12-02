@@ -40,10 +40,18 @@ npm run dev -- --port 8791
 2. In that project, open **APIs & Services > Library**, search for **Google Sheets API** and click **Enable**.
 3. Open **APIs & Services > Credentials > Create credentials > Service account**. Give it any name and finish.
 4. Open the new service account, go to the **Keys** tab, choose **Add key > Create new key > JSON**. A `.json` file is downloaded. Keep it private.
-5. Store the key in Cloudflare. Run the command and paste the **entire contents** of the JSON file when asked:
+5. Store the key in Cloudflare. The key file has many lines, so do **not** paste it at the prompt (only the first line may be stored). Feed the file in instead. Do this after the Worker exists (see section 7), from the project folder:
+
+   Git Bash / macOS / Linux:
    ```bash
-   npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
+   npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON < /path/to/key.json
    ```
+   PowerShell:
+   ```powershell
+   Get-Content -Raw C:\path	o\key.json | npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
+   ```
+
+   Keep the JSON file **outside** the repository folder, never commit it, and delete it (or store it safely) after uploading.
 6. Create a new Google Sheet with three tabs named exactly `Workshops`, `Groups` and `Bookings` (capital first letter, English spelling).
 7. Put the header row in **row 1** of each tab, exactly as below (one word per column, starting in column A).
 
@@ -98,7 +106,7 @@ Klix is the payment provider (Citadele). The site talks to `https://portal.klix.
    npx wrangler secret put KLIX_BRAND_ID
    npx wrangler secret put KLIX_SECRET_KEY
    ```
-3. After the site is deployed on its final address (see section 7), register the refund webhook. It tells the site when Klix has finished (or failed) a refund. Run this from the project folder:
+3. After the site is deployed on its final address (section 7, steps 1-5), register the refund webhook. It tells the site when Klix has finished (or failed) a refund. Run this from the project folder:
 
    Git Bash / macOS / Linux:
    ```bash
@@ -108,11 +116,12 @@ Klix is the payment provider (Citadele). The site talks to `https://portal.klix.
    ```powershell
    $env:KLIX_SECRET_KEY="your-secret-key"; $env:KLIX_BRAND_ID="your-brand-id"; node scripts/register-klix-webhook.mjs https://your-domain.lv
    ```
-4. The script prints a **public key**. Store it:
+4. The script prints the **public key as a single line**. Store it:
    ```bash
    npx wrangler secret put KLIX_WEBHOOK_PUBLIC_KEY
    ```
-   and paste the key (including the `-----BEGIN ...` and `-----END ...` lines).
+   and paste that whole single line when asked (it starts with `-----BEGIN` and ends with `-----END ... -----`).
+5. Running the script again creates a **duplicate** webhook. If you re-run it (for example after a domain change), remove the old webhooks in the Klix portal.
 
 How events work: a successful payment arrives through the `success_callback` set on each purchase. Refund results (`payment.refunded`, `purchase.refund_failure`) arrive through the webhook registered above. All go to `/api/klix/callback`, and each is verified with Klix's public key.
 
@@ -155,7 +164,8 @@ How events work: a successful payment arrives through the `success_callback` set
 
    Tip: search each file for `[` to find what is left.
 3. **Terms page (`public/noteikumi.html`).** The text is a **draft, not legal advice**. Have a lawyer review it, especially the withdrawal rights and privacy sections. Before going live:
-   - Remove the owner note at the top, the HTML comment starting "PROJEKTS (DRAFT)", and the inline owner note "[Īpašniekam: ... ar juristu]" in the body (around line 52).
+   - The HTML comment at the very top ("PROJEKTS (DRAFT) ...") is invisible to visitors. It can stay or go.
+   - The **visible** inline owner note in the body, "[Īpašniekam: lūdzu, pārbaudiet ... ar juristu]" (around line 52), must be removed before going live.
    - Replace the "piemēram" hint after `[STUDIJAS NOTEIKUMI]` ("piemēram, apģērbs, māla radītie netīrumi, ...") with your real rules.
    - Re-read the whole page against how your studio actually works.
 
@@ -168,10 +178,9 @@ The site deploys automatically from GitHub using Cloudflare Workers Builds.
 1. Push this repository to GitHub.
 2. In the Cloudflare dashboard go to **Workers & Pages > Create > Import a repository** (Workers Builds) and pick the GitHub repository.
 3. Set the production branch to `main`. Leave the build command empty. The deploy command is `npx wrangler deploy`.
-4. Add the secrets (sections 2-5) either with `npx wrangler secret put NAME` (after `npx wrangler login` on your computer) or in the dashboard under the Worker's **Settings > Variables and Secrets**. The secrets are:
-   `GOOGLE_SERVICE_ACCOUNT_JSON`, `KLIX_BRAND_ID`, `KLIX_SECRET_KEY`, `KLIX_WEBHOOK_PUBLIC_KEY`, `RESEND_API_KEY`, `TURNSTILE_SECRET`.
-5. Under **Settings > Domains & Routes** add your custom domain, and set `SITE_URL` in `wrangler.jsonc` to the same address (`https://your-domain.lv`, no trailing slash).
-6. Run the Klix webhook script (section 3, steps 3-4) using that final `SITE_URL`.
+4. Add a custom domain under **Settings > Domains & Routes**, and set `SITE_URL` in `wrangler.jsonc` to the same address (`https://your-domain.lv`, no trailing slash). Commit and push so it redeploys.
+5. Now that the Worker exists, set the secrets (sections 2-5): `GOOGLE_SERVICE_ACCOUNT_JSON`, `KLIX_BRAND_ID`, `KLIX_SECRET_KEY`, `RESEND_API_KEY`, `TURNSTILE_SECRET`. Use `npx wrangler secret put NAME` (after `npx wrangler login` on your computer) or the dashboard under the Worker's **Settings > Variables and Secrets**.
+6. Last, register the Klix webhook (section 3, steps 3-5). This produces the final secret, `KLIX_WEBHOOK_PUBLIC_KEY`.
 7. Make a real test booking (use the Klix sandbox if you have one), check that the row appears in `Bookings`, the email arrives, and the cancel link works.
 
 To check that the project bundles without deploying: `npx wrangler deploy --dry-run`.
