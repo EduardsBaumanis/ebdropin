@@ -1,0 +1,27 @@
+{
+  "name": "keramika",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "WORKSHOP_LOCK", "class_name": "WorkshopLock" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["WorkshopLock"] }],
+  "vars": {
+    "SITE_URL": "https://example.lv",
+    "SPREADSHEET_ID": "",
+    "EMAIL_FROM": "pieteikumi@example.lv",
+    "TURNSTILE_SITE_KEY": "",
+    "BUSINESS_NAME": "[UZŅĒMUMA NOSAUKUMS]",
+    "BUSINESS_REG_NO": "[REĢ. NR.]",
+    "BUSINESS_ADDRESS": "[ADRESE]",
+    "BUSINESS_EMAIL": "[E-PASTS]",
+    "BUSINESS_PHONE": "[TĀLRUNIS]",
+    "BUSINESS_VAT": "[PVN STATUSS]"
+  }
+}
