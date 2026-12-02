@@ -101,6 +101,26 @@ describe('client.verify', () => {
     expect(fetch.mock.calls[0][0]).toBe('https://portal.klix.app/api/v1/public_key/');
   });
 
+  test('parses the JSON-encoded PEM Klix actually serves', async () => {
+    const { pair, pem } = await makeKeys();
+    const fetch = vi.fn(async () => json(200, pem));
+    const klix = createKlixClient({ brandId: 'b', secretKey: 'sk', fetch });
+    const sig = await sign(pair, '{"a":1}');
+    expect(await klix.verify(enc('{"a":1}').buffer, sig)).toBe(true);
+  });
+
+  test('an invalid key body is not cached; the next verify refetches', async () => {
+    const { pair, pem } = await makeKeys();
+    let body = 'garbage';
+    const fetch = vi.fn(async () => new Response(body, { status: 200 }));
+    const klix = createKlixClient({ brandId: 'b', secretKey: 'sk', fetch });
+    const sig = await sign(pair, '{"a":1}');
+    expect(await klix.verify(enc('{"a":1}').buffer, sig)).toBe(false);
+    body = JSON.stringify(pem);
+    expect(await klix.verify(enc('{"a":1}').buffer, sig)).toBe(true);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   test('falls back to webhookPublicKey', async () => {
     const callbackKeys = await makeKeys();
     const webhookKeys = await makeKeys();

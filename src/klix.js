@@ -32,7 +32,11 @@ export function createKlixClient({ brandId, secretKey, webhookPublicKey, fetch: 
     if (cachedPublicKey) return cachedPublicKey;
     const res = await fetchFn(`${baseUrl}/public_key/`, { method: 'GET', headers: { Authorization: headers.Authorization } });
     if (!res.ok) throw new Error(`Klix public_key failed: ${res.status}`);
-    cachedPublicKey = (await res.text()).trim();
+    // Klix serves the key as a JSON string literal; accept a raw PEM body too.
+    let pem = (await res.text()).trim();
+    try { const parsed = JSON.parse(pem); if (typeof parsed === 'string') pem = parsed.trim(); } catch { /* raw PEM */ }
+    if (!pem.includes('BEGIN PUBLIC KEY')) throw new Error('Klix public_key: unexpected body');
+    cachedPublicKey = pem;
     return cachedPublicKey;
   }
 
