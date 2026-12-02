@@ -48,7 +48,7 @@ npm run dev -- --port 8791
    ```
    PowerShell:
    ```powershell
-   Get-Content -Raw C:\path	o\key.json | npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
+   Get-Content -Raw C:\path\to\key.json | npx wrangler secret put GOOGLE_SERVICE_ACCOUNT_JSON
    ```
 
    Keep the JSON file **outside** the repository folder, never commit it, and delete it (or store it safely) after uploading.
