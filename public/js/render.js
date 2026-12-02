@@ -39,9 +39,10 @@ function desktopBlock(w, onBook) {
   const btn = el('button', {
     cls: 'ws-block',
     text: `${w.start} ${w.group} · ${seats}`,
-    attrs: { type: 'button', 'aria-label': `${w.start} ${w.group}, ${formatSeatsLeft(w.seatsLeft)}` },
+    attrs: { type: 'button', 'aria-label': `${formatDayHeading(w.date)}, ${w.start} ${w.group}, ${formatSeatsLeft(w.seatsLeft)}` },
   });
   withColor(btn, w.color);
+  btn.disabled = w.seatsLeft <= 0;
   btn.addEventListener('click', () => onBook(w));
   return btn;
 }

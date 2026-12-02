@@ -33,10 +33,12 @@ h1 { margin: 4px 0 16px; font-size: 28px; font-weight: 600; }
   font: inherit; font-size: 13px; line-height: 1.3; color: #222; background: #fff;
   border: 1px solid #ddd; border-left: 4px solid var(--group-color); border-radius: 3px;
 }
-.ws-block:hover { background: #f4f4f4; }
+.ws-block:hover:not(:disabled) { background: #f4f4f4; }
+.ws-block:disabled { color: #555; background: #f4f4f4; cursor: not-allowed; }
 
 /* Mobile list */
-.day-heading { margin: 20px 0 8px; font-size: 17px; font-weight: 600; text-transform: capitalize; }
+.day-heading { margin: 20px 0 8px; font-size: 17px; font-weight: 600; }
+.day-heading::first-letter { text-transform: uppercase; }
 .ws-list { list-style: none; margin: 0; padding: 0; }
 .ws-item {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;

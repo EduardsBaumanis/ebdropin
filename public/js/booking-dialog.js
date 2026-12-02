@@ -12,7 +12,10 @@ const MESSAGES = {
 };
 const FIELD_ERRORS = { required: 'Lūdzu, aizpildiet', invalid: 'Nepareizs formāts' };
 
-const insufficientMessage = (n) => (n > 0 ? `Diemžēl atlikušas tikai ${n} vietas.` : 'Diemžēl vietas vairs nav.');
+const insufficientMessage = (n) => {
+  if (n <= 0) return 'Diemžēl vietas vairs nav.';
+  return n === 1 ? 'Diemžēl atlikusi tikai 1 vieta.' : `Diemžēl atlikušas tikai ${n} vietas.`;
+};
 
 function el(tag, { cls, text, attrs } = {}, children = []) {
   const node = document.createElement(tag);
@@ -85,7 +88,6 @@ export function openBookingDialog(dialog, workshop, { turnstileSiteKey, onRefres
   consent.setAttribute('aria-describedby', 'f-consent-error');
 
   const tsBox = el('div', { cls: 'turnstile' });
-  const tsErr = el('div', { cls: 'field-error', attrs: { 'data-error-for': 'turnstileToken' } });
   const formError = el('div', { cls: 'form-error', attrs: { role: 'alert' } });
   const submit = el('button', { cls: 'primary', text: 'Pāriet uz apmaksu', attrs: { type: 'submit' } });
   const close = el('button', { cls: 'close', text: 'Aizvērt', attrs: { type: 'button' } });
@@ -97,7 +99,7 @@ export function openBookingDialog(dialog, workshop, { turnstileSiteKey, onRefres
     field('email', kids ? 'Vecāka e-pasts' : 'E-pasts', emailInput),
     field('phone', kids ? 'Vecāka tālrunis' : 'Tālrunis', phoneInput),
     el('div', { cls: 'field consent' }, [el('div', { cls: 'consent-row' }, [consent, consentLabel]), consentErr]),
-    tsBox, tsErr, formError,
+    tsBox, formError,
     el('div', { cls: 'actions' }, [close, submit]),
   ]);
 
@@ -116,7 +118,9 @@ export function openBookingDialog(dialog, workshop, { turnstileSiteKey, onRefres
   };
   const showError = (name, code) => {
     const n = dialog.querySelector(`[data-error-for="${name}"]`);
-    if (n) n.textContent = FIELD_ERRORS[code] ?? FIELD_ERRORS.invalid;
+    if (!n) return false;
+    n.textContent = FIELD_ERRORS[code] ?? FIELD_ERRORS.invalid;
+    return true;
   };
 
   form.addEventListener('submit', async (e) => {
@@ -151,10 +155,14 @@ export function openBookingDialog(dialog, workshop, { turnstileSiteKey, onRefres
     resetTurnstile();
     submit.disabled = false;
     if (status === 400) {
+      let shown = false;
       for (const [name, code] of Object.entries(body.errors ?? {})) {
-        if (name === 'turnstileToken') formError.textContent = MESSAGES.robot;
-        else showError(name, code);
+        if (name === 'turnstileToken') {
+          formError.textContent = MESSAGES.robot;
+          shown = true;
+        } else if (showError(name, code)) shown = true;
       }
+      if (!shown) formError.textContent = MESSAGES.generic;
     } else if (status === 409 && body.error === 'insufficient') {
       formError.textContent = insufficientMessage(body.seatsLeft ?? 0);
       onRefresh();
