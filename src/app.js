@@ -29,7 +29,7 @@ async function getCalendar(request, deps) {
   ]);
   const body = { ...buildCalendar({ workshops, groups, bookings, now, config: deps.config }),
     turnstileSiteKey: deps.turnstileSiteKey };
-  const res = json(200, body, { 'Cache-Control': `public, max-age=${deps.config.CALENDAR_CACHE_SECONDS}` });
+  const res = json(200, body, { 'Cache-Control': `public, max-age=0, s-maxage=${deps.config.CALENDAR_CACHE_SECONDS}` });
   if (deps.cache) {
     const put = Promise.resolve()
       .then(() => deps.cache.put(cacheKey, res.clone()))

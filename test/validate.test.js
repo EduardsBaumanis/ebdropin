@@ -8,6 +8,12 @@ test('valid input passes and is trimmed', () => {
   expect(r).toEqual({ ok: true, value: valid });
 });
 
+test('firstName is NFC-normalised', () => {
+  const r = validateBookingInput({ ...valid, firstName: 'E\u0304rika' });
+  expect(r.ok).toBe(true);
+  expect(r.value.firstName).toBe('\u0112rika');
+});
+
 test('firstName rules', () => {
   expect(errorsFor({ firstName: '' }).firstName).toBe('required');
   expect(errorsFor({ firstName: 'A'.repeat(31) }).firstName).toBe('invalid');

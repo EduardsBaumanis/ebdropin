@@ -7,8 +7,9 @@ const targets = { legend: $('legend'), desktop: $('desktop'), mobile: $('mobile'
 const banner = $('status-banner');
 const dialog = $('booking');
 
-const POLL_MS = 2000;
+const POLL_MS = 3000;
 const POLL_LIMIT_MS = 30000;
+const PENDING_TEXT = 'Maksājums vēl tiek apstrādāts — apstiprinājumu saņemsiet e-pastā.';
 const FAILED_TEXT = 'Apmaksa neizdevās. Vietas ir atbrīvotas.';
 
 let calendar = null;
@@ -57,10 +58,13 @@ async function followBooking(id, result) {
       showBanner('Apmaksāts ✓ Apstiprinājums nosūtīts uz e-pastu.', 'success');
       return;
     }
-    if (status && status !== 'held') break;
+    if (status && status !== 'held') {
+      showBanner(FAILED_TEXT, 'error');
+      return;
+    }
     await sleep(POLL_MS);
   }
-  showBanner(FAILED_TEXT, 'error');
+  showBanner(PENDING_TEXT, 'info');
 }
 
 async function init() {

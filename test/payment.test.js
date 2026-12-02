@@ -74,6 +74,16 @@ test('already handled statuses and unknown bookings', async () => {
   expect(deps.email.sent).toHaveLength(0);
 });
 
+test('purchase.paid with an unknown reference warns without PII', async () => {
+  const deps = mk([k1()]);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await handleKlixEvent(deps, { event_type: 'purchase.paid', status: 'paid', reference: 'ZZ', id: 'pur-9' });
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn.mock.calls[0][0]).toContain('ZZ');
+  expect(warn.mock.calls[0][0]).toContain('pur-9');
+  warn.mockRestore();
+});
+
 test('mismatched purchase id leaves the row untouched', async () => {
   const deps = mk([k1()]);
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

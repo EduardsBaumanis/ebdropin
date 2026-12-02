@@ -123,7 +123,7 @@ Klix is the payment provider (Citadele). The site talks to `https://portal.klix.
    and paste that whole single line when asked (it starts with `-----BEGIN` and ends with `-----END ... -----`).
 5. Running the script again creates a **duplicate** webhook. If you re-run it (for example after a domain change), remove the old webhooks in the Klix portal.
 
-How events work: a successful payment arrives through the `success_callback` set on each purchase. Refund results (`payment.refunded`, `purchase.refund_failure`) arrive through the webhook registered above. All go to `/api/klix/callback`, and each is verified with Klix's public key.
+How events work: a successful payment arrives through the `success_callback` set on each purchase. Refund results (`payment.refunded`, `purchase.refund_failure`) arrive through the webhook registered above, which also subscribes to `purchase.paid` as a backup for `success_callback` (duplicates are harmless). All go to `/api/klix/callback`, and each is verified with Klix's public key.
 
 ---
 
@@ -201,7 +201,7 @@ To check that the project bundles without deploying: `npx wrangler deploy --dry-
 |--------|---------|
 | `held` | Seats reserved, waiting for payment (about 15 minutes). |
 | `paid` | Paid and confirmed. |
-| `expired` | Payment did not arrive in time. The seats were released. |
+| `expired` | Only written when creating the Klix payment failed, so the customer never got a payment page. Abandoned checkouts are not marked: they stay `held` with a `hold_expires_at` in the past, and they take no seats. |
 | `cancelled` | Cancelled by the customer. |
 | `refund_pending` | A refund was requested from Klix and is not confirmed yet. |
 | `refunded` | Klix confirmed the refund. |
@@ -212,14 +212,16 @@ To check that the project bundles without deploying: `npx wrangler deploy --dry-
 
 | note | meaning | what to do |
 |------|---------|------------|
-| `email_error` | The booking is fine but the confirmation email could not be sent. | Contact the customer by phone or email and send them the details. |
-| `late_payment_no_seats` | The customer paid after their hold had expired and the seats were already gone. | The site tries to refund automatically. If `status` is not `refunded` soon, refund it in the Klix portal. Tell the customer. |
-| `refund_failed` | Klix did not complete the refund. | Open the purchase in the Klix portal (find it using `klix_purchase_id`) and refund it by hand. Then set `status` to `refunded` and clear the note. |
+| `email_error` | The booking is fine but the confirmation email could not be sent. | Contact the customer by phone or email and send them the details. The cancel link cannot be re-sent (only its hash is stored). If the customer wants to cancel, cancel by hand: set `status` to `cancelled`, and refund in the Klix portal if the workshop is 48 hours or more away. |
+| `late_payment_no_seats` | The customer paid after their hold had expired and the seats were already gone. | The site has already requested the refund and Klix accepted it. Do **not** refund again; just check that the Klix portal shows it as refunded. Tell the customer. |
+| `refund_failed` | Klix did not complete the refund. This is the only note that needs a manual refund. | Open the purchase in the Klix portal (find it using `klix_purchase_id`) and refund it by hand. Then set `status` to `refunded` and clear the note. |
 
-**Housekeeping:** you can move old rows to an `Archive` tab (create it yourself, with the same header row). Cut and paste whole rows, do not delete the header row. Never edit the `Bookings` columns of active bookings by hand, except as described above.
+**Housekeeping:** you can move old rows to an `Archive` tab (create it yourself, with the same header row). Copy the rows to `Archive`, then remove them from `Bookings` with right-click, **Delete row** (do not cut and paste, which leaves blank rows). Do not delete the header row. You may filter `Bookings` but never sort it. Archive at quiet times, not while customers are booking. Never edit the `Bookings` columns of active bookings by hand, except as described above.
 
 ---
 
 ## 9. Free-plan note
 
 The Cloudflare free plan is enough to start. If Cloudflare reports CPU-limit errors, switch the account to **Workers Paid** ($5/month). No code changes are needed.
+
+Google Sheets allows 60 reads per minute per user, and the service account counts as one user. The site retries briefly on quota errors (HTTP 429) and the page polls payment status every 3 seconds, which is fine for a small workshop; heavy traffic could still hit the limit.

@@ -24,7 +24,7 @@ try {
 const body = {
   title: 'Keramika refunds',
   all_events: false,
-  events: ['payment.refunded', 'purchase.refund_failure'],
+  events: ['payment.refunded', 'purchase.refund_failure', 'purchase.paid'],
   callback: `${siteUrl}/api/klix/callback`,
 };
 

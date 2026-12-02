@@ -77,7 +77,10 @@ export async function handleKlixEvent(deps, payload) {
     case 'purchase.paid': {
       if (payload.status !== 'paid' || !payload.reference) return;
       const booking = await repo.findBooking((b) => b.bookingId === payload.reference);
-      if (!booking) return;
+      if (!booking) {
+        console.warn(`Klix purchase.paid for unknown reference ${payload.reference} (purchase ${payload.id})`);
+        return;
+      }
       await deps.lock(booking.workshopId).confirmPayment({ bookingId: payload.reference, purchaseId: payload.id });
       return;
     }

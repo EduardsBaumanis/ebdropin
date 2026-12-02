@@ -17,7 +17,7 @@ function fakeCache() {
 test('GET /api/calendar', async () => {
   const res = await get(createApp(makeTestDeps({ now, workshops: [workshop] })), '/api/calendar');
   expect(res.status).toBe(200);
-  expect(res.headers.get('Cache-Control')).toBe('public, max-age=30');
+  expect(res.headers.get('Cache-Control')).toBe('public, max-age=0, s-maxage=30');
   const body = await res.json();
   expect(body.turnstileSiteKey).toBe('test-site-key');
   expect(body.workshops.map((w) => w.id)).toEqual(['w-1']);

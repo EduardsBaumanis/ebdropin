@@ -13,7 +13,7 @@ export function validateBookingInput(body) {
   const workshopId = str(b.workshopId);
   if (!workshopId) errors.workshopId = 'required';
 
-  const firstName = str(b.firstName);
+  const firstName = str(typeof b.firstName === 'string' ? b.firstName.normalize('NFC') : b.firstName);
   if (!firstName) errors.firstName = 'required';
   else if (firstName.length > 30 || !NAME_RE.test(firstName)) errors.firstName = 'invalid';
 
