@@ -95,3 +95,38 @@ test('payment.refunded only moves refund_pending to refunded', async () => {
   expect((await find(deps, 'K1')).status).toBe('refunded');
   expect((await find(deps, 'K2')).status).toBe('paid');
 });
+
+test('paid with an empty row klixPurchaseId persists the callback purchase id', async () => {
+  const deps = mk([k1({ klixPurchaseId: '' })]);
+  expect((await confirmPayment(deps, { bookingId: 'K1', purchaseId: 'p-K1' })).result).toBe('paid');
+  expect(await find(deps, 'K1')).toMatchObject({ status: 'paid', klixPurchaseId: 'p-K1' });
+});
+
+test('late refund with an empty row klixPurchaseId persists it, so payment.refunded matches', async () => {
+  const deps = mk([lateK1(), paid(8, 'P8')]);
+  await deps.repo.updateBooking('K1', { klixPurchaseId: '' });
+  await confirmPayment(deps, { bookingId: 'K1', purchaseId: 'p-K1' });
+  expect(await find(deps, 'K1')).toMatchObject({ status: 'refund_pending', klixPurchaseId: 'p-K1' });
+  await handleKlixEvent(deps, { event_type: 'payment.refunded', id: 'pay', related_to: { type: 'purchase', id: 'p-K1' } });
+  expect((await find(deps, 'K1')).status).toBe('refunded');
+});
+
+test('refund webhooks racing an in-flight late-path confirmPayment are serialised by the lock', async () => {
+  const run = async (event) => {
+    const deps = makeTestDeps({ now, workshops: [w1], bookings: [lateK1(), paid(8, 'P8')], delayMs: 2 });
+    const p = deps.lock('w1').confirmPayment({ bookingId: 'K1', purchaseId: 'p-K1' });
+    const e = handleKlixEvent(deps, event);
+    await Promise.all([p, e]);
+    return find(deps, 'K1');
+  };
+  expect(await run({ event_type: 'purchase.refund_failure', id: 'p-K1' })).toMatchObject({ status: 'refund_pending', note: 'refund_failed' });
+  expect(await run({ event_type: 'payment.refunded', id: 'pay', related_to: { type: 'purchase', id: 'p-K1' } })).toMatchObject({ status: 'refunded' });
+});
+
+test('refund event for an unknown purchase warns and no-ops', async () => {
+  const deps = mk([k1()]);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  await handleKlixEvent(deps, { event_type: 'payment.refunded', id: 'pay', related_to: { type: 'purchase', id: 'nope' } });
+  expect(warn).toHaveBeenCalled();
+  expect((await find(deps, 'K1')).status).toBe('held');
+});
