@@ -27,7 +27,7 @@ test('getValues returns [] when the range is empty', async () => {
 test('appendRow POSTs a single row', async () => {
   const { client, calls } = make();
   await client.appendRow('Bookings', ['K1', 2]);
-  expect(calls[0].url).toBe(`${BASE}Bookings!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`);
+  expect(calls[0].url).toBe(`${BASE}Bookings!A1:append?valueInputOption=RAW&insertDataOption=OVERWRITE`);
   expect(calls[0].init.method).toBe('POST');
   expect(JSON.parse(calls[0].init.body)).toEqual({ values: [['K1', 2]] });
   expect(calls[0].init.headers.Authorization).toBe('Bearer tok');
@@ -46,4 +46,32 @@ test('non-2xx responses reject with SheetsError carrying status', async () => {
   const err = await client.getValues('Workshops!A1:G').catch((e) => e);
   expect(err).toBeInstanceOf(SheetsError);
   expect(err.status).toBe(500);
+});
+
+test('retries 429 then succeeds', async () => {
+  let n = 0;
+  const delays = [];
+  const f = async () => (++n < 3 ? new Response('quota', { status: 429 }) : new Response(JSON.stringify({ values: [['ok']] }), { status: 200 }));
+  const client = createSheetsClient({ spreadsheetId: 'SID', getToken: async () => 'tok', fetch: f, sleep: async (ms) => { delays.push(ms); } });
+  expect(await client.getValues('A1:B')).toEqual([['ok']]);
+  expect(n).toBe(3);
+  expect(delays).toEqual([500, 1500]);
+});
+
+test('gives up after two retries with SheetsError', async () => {
+  let n = 0;
+  const f = async () => { n++; return new Response('busy', { status: 503 }); };
+  const client = createSheetsClient({ spreadsheetId: 'SID', getToken: async () => 'tok', fetch: f, sleep: async () => {} });
+  const err = await client.getValues('A1:B').catch((e) => e);
+  expect(err).toBeInstanceOf(SheetsError);
+  expect(err.status).toBe(503);
+  expect(n).toBe(3);
+});
+
+test('does not retry other errors', async () => {
+  let n = 0;
+  const f = async () => { n++; return new Response('x', { status: 400 }); };
+  const client = createSheetsClient({ spreadsheetId: 'SID', getToken: async () => 'tok', fetch: f, sleep: async () => {} });
+  await expect(client.getValues('A1:B')).rejects.toBeInstanceOf(SheetsError);
+  expect(n).toBe(1);
 });
