@@ -1,6 +1,8 @@
 import { buildCalendar } from './calendar.js';
 import { validateBookingInput } from './validate.js';
 import { handleKlixEvent } from './payment.js';
+import { getCancelInfo } from './cancel.js';
+import { sha256Hex } from './ids.js';
 
 export function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -61,12 +63,30 @@ async function klixCallback(request, deps) {
   return json(200, { ok: true });
 }
 
+async function getCancel(request, deps) {
+  const r = await getCancelInfo(deps, new URL(request.url).searchParams.get('t') ?? '');
+  return r.ok ? json(200, r.info) : json(404, { error: 'not_found' });
+}
+
+async function postCancel(request, deps) {
+  let body;
+  try { body = await request.json(); } catch { return json(400, { error: 'invalid' }); }
+  if (typeof body?.t !== 'string' || body.t.trim() === '') return json(400, { error: 'invalid' });
+  const hash = await sha256Hex(body.t);
+  const booking = await deps.repo.findBooking((b) => b.cancelTokenHash !== '' && b.cancelTokenHash === hash);
+  if (!booking) return json(404, { error: 'not_found' });
+  const { result } = await deps.lock(booking.workshopId).cancel(hash);
+  return result === 'not_found' ? json(404, { error: 'not_found' }) : json(200, { result });
+}
+
 // Add routes here: [method, path pattern (":name" segments become params), handler(request, deps, params)].
 const routes = [
   ['GET', '/api/calendar', getCalendar],
   ['POST', '/api/bookings', postBooking],
   ['GET', '/api/bookings/:id/status', getBookingStatus],
   ['POST', '/api/klix/callback', klixCallback],
+  ['GET', '/api/cancel', getCancel],
+  ['POST', '/api/cancel', postCancel],
 ];
 
 function matchPath(pattern, pathname) {

@@ -1,8 +1,9 @@
 import { Mutex } from './mutex.js';
 import { reserveSeats } from './booking.js';
 import { confirmPayment, applyRefundEvent } from './payment.js';
+import { cancelBooking } from './cancel.js';
 
-// One Mutex per workshop. Task 9 adds cancel via the same `guarded` wrapper.
+// One Mutex per workshop.
 export function createInProcessLock(getDeps) {
   const mutexes = new Map();
   return (workshopId) => {
@@ -13,6 +14,7 @@ export function createInProcessLock(getDeps) {
       reserve: guarded(reserveSeats),
       confirmPayment: guarded(confirmPayment),
       refundEvent: guarded(applyRefundEvent),
+      cancel: guarded(cancelBooking),
     };
   };
 }
