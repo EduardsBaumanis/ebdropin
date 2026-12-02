@@ -1,5 +1,6 @@
 import { buildCalendar } from './calendar.js';
 import { validateBookingInput } from './validate.js';
+import { handleKlixEvent } from './payment.js';
 
 export function json(status, body, headers = {}) {
   return new Response(JSON.stringify(body), {
@@ -51,11 +52,21 @@ async function getBookingStatus(request, deps, { id }) {
   return json(200, { status: booking.status, workshop: { group: w.group, date: w.date, start: w.start, end: w.end } });
 }
 
+async function klixCallback(request, deps) {
+  const raw = await request.arrayBuffer();
+  if (!(await deps.klix.verify(raw, request.headers.get('X-Signature') || ''))) return json(401, { error: 'invalid_signature' });
+  let payload;
+  try { payload = JSON.parse(new TextDecoder().decode(raw)); } catch { return json(400, { error: 'invalid_json' }); }
+  await handleKlixEvent(deps, payload);
+  return json(200, { ok: true });
+}
+
 // Add routes here: [method, path pattern (":name" segments become params), handler(request, deps, params)].
 const routes = [
   ['GET', '/api/calendar', getCalendar],
   ['POST', '/api/bookings', postBooking],
   ['GET', '/api/bookings/:id/status', getBookingStatus],
+  ['POST', '/api/klix/callback', klixCallback],
 ];
 
 function matchPath(pattern, pathname) {
