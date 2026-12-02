@@ -1,0 +1,13 @@
+{
+  "name": "workshop-calendar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "wrangler dev --var USE_FAKES:true"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2",
+    "wrangler": "^4.170.0"
+  }
+}
